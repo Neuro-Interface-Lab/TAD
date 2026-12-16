@@ -141,7 +141,7 @@ def mean_firing_rate_across_channels(
     inclusive_stop
         If False, use [tstart, tstop); if True, use [tstart, tstop].
     active_threshold_hz
-        If provided, only channels with FR >= threshold are included in the mean.
+        If provided, only channels with FR > threshold are included in the mean.
 
     Returns
     -------
@@ -164,7 +164,7 @@ def mean_firing_rate_across_channels(
 
     if active_threshold_hz is not None:
         thr = float(active_threshold_hz)
-        mask = fr >= thr
+        mask = fr > thr
         if not np.any(mask):
             # flag without crashing
             return 0.0

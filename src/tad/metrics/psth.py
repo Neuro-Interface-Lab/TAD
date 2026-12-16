@@ -243,7 +243,7 @@ def compute_psth(
             rel = w.astype(np.float64, copy=False) - s
             histogram = np.zeros(edges.size-1)
             for i, time in enumerate(edges[:-1]):
-                histogram[i] = np.count_nonzero((rel > time) & (rel < time+dt_f))
+                histogram[i] = np.count_nonzero((rel >= time) & (rel < edges[i+1]))
             counts_acc[ci, :] += histogram
 
     n_stim = int(stim_used.size)

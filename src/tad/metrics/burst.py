@@ -479,7 +479,7 @@ def choose_isi_threshold_logisih(
 
     isi_peaks = centers[peaks] if peaks.size > 0 else np.array([])
     if isi_peaks.size == 0:
-        isi_th = float("nan")
+        isi_th = float(fallback)
         return LogISIThresholdDiagnostics(
             isi_th=isi_th,
             centers_log10=centers,
@@ -488,7 +488,7 @@ def choose_isi_threshold_logisih(
             peak1_idx=-1,
             peak2_idx=-1,
             valley_idx=-1,
-            method="no_burst_regime_no_peaks",
+            method="fallback_no_peaks",
         )
     if isi_peaks[0] > -1.0:
         isi_th = float("nan")
