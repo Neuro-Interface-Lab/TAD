@@ -255,7 +255,7 @@ class DatasetInfo:
         Base filename.
     sampling_frequency : float, optional
         Sampling frequency in Hz.
-    stream_id : int, optional
+    stream_id : int or str, optional
         Stream identifier used by the reader (if applicable).
     channel_ids : list, optional
         Channel identifiers.
@@ -270,7 +270,7 @@ class DatasetInfo:
     fname: str
     basename: str
     sampling_frequency: Optional[float] = None
-    stream_id: Optional[int] = None
+    stream_id: int | str | None = None
     channel_ids: Optional[List[Any]] = None
     electrode_labels: Optional[List[Any]] = None
     file_size_bytes: Optional[int] = None
@@ -281,7 +281,7 @@ class DatasetInfo:
         cls,
         fname: str,
         sampling_frequency: Optional[float] = None,
-        stream_id: Optional[int] = None,
+        stream_id: int | str | None = None,
         channel_ids: Optional[List[Any]] = None,
         electrode_labels: Optional[List[Any]] = None,
     ) -> "DatasetInfo":

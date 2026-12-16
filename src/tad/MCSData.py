@@ -1,7 +1,7 @@
 """
 MCSData.py
 
-Experimental data loader/handler for Multi Channel Systems (.h5) recordings.
+Experimental data loader/handler for Multi Channel Systems (.h5 and .mcd) recordings.
 
 This version is a *minimal-API-change* refactor of your previous MCSData to fit the
 new architecture:
@@ -33,6 +33,7 @@ import spikeinterface as si
 from matplotlib.widgets import CheckButtons
 from spikeinterface.sortingcomponents.peak_detection import detect_peaks
 
+from .io.mcd import MCDRecordingExtractor
 from .edata import EData
 from .processing_history import DatasetInfo, ProcessingHistory, tracked_operation
 
@@ -126,13 +127,13 @@ class MCSData(EData):
     Parameters
     ----------
     fname : str
-        Path to the `.h5` file.
+        Path to an MCS HDF5 export or a supported MC_Rack MCD recording.
     fsample : float, optional
         Sampling frequency (Hz). If None, read from the recording.
     load_recording : bool, default=True
         Load the analog recording stream into SpikeInterface.
     load_digital : bool, default=False
-        Load a digital channel from the HDF5 file.
+        Load the recorded digital channel alongside the electrodes.
     generate_probe : bool, default=False
         Generate a probe object from probe_data (if you use this in your pipeline).
     probe_data : dict, optional
@@ -250,7 +251,7 @@ class MCSData(EData):
             ds = DatasetInfo.from_path(
                 fname=self.fname,
                 sampling_frequency=float(self.fsample) if self.fsample is not None else None,
-                stream_id=1,
+                stream_id=self.recording.get_annotation("mcd_stream_id") or 1,
                 channel_ids=self.channel_ids.tolist() if getattr(self, "channel_ids", None) is not None else None,
                 electrode_labels=self.electrode_labels.tolist() if getattr(self, "electrode_labels", None) is not None else None,
             )
@@ -320,16 +321,12 @@ class MCSData(EData):
     # IO / setup
     # -----------------------------------------------------------------
     def _load_recording(self) -> None:
-        """
-        Load the MCS recording via SpikeInterface and optionally load digital signal.
-
-        Notes
-        -----
-        - Uses stream_id=1.
-        - Renames channels based on electrode_labels to "Ch{label}".
-        """
-
-        if self.load_digital:
+        """Open an MCS export or a continuous MC_Card digi0001/filt0001 recording."""
+        if os.path.splitext(self.fname)[1].lower() == ".mcd":
+            self.recording = MCDRecordingExtractor(self.fname)
+            if self.load_digital:
+                self.digital_recording = self.recording.read_digital()
+        elif self.load_digital:
             try:
                 self.recording = se.read_mcsh5(self.fname, stream_id=1)
             except Exception as exc:
@@ -352,7 +349,11 @@ class MCSData(EData):
         self.recording = self.recording.rename_channels([f"Ch{lab}" for lab in electrode_labels])
 
         if self.fsample is None:
-            self.fsample = self.recording.get_sampling_frequency()
+            fs = float(self.recording.get_sampling_frequency())
+            # HDF5 estimates fs from floating time differences. A one-ULP error at
+            # 20 kHz can turn int(1.0 * fs) into 19999 instead of 20000.
+            nearest_hz = round(fs)
+            self.fsample = float(nearest_hz) if abs(fs - nearest_hz) <= 4 * np.spacing(fs) else fs
 
     def _serialize_triggers(self) -> Optional[List[Dict[str, Any]]]:
         if self.triggers is None:

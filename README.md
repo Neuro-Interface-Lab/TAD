@@ -83,6 +83,24 @@ for ch in range(10):
 raster.save("my_raster.h5", h5=True)
 ```
 
+## Read an MC_Rack recording
+
+```python
+from tad import MCSData
+
+data = MCSData("recording.mcd", load_digital=True)
+voltage_uV = data.get_traces(tstart=1.0, tstop=1.5, channel_ids=["Ch47"])
+digital_words = data.digital_recording
+```
+
+Direct MCD reading currently supports the validated continuous MC_Card configuration:
+60 filtered electrodes (`filt0001`) and one synchronized 16-bit digital word
+(`digi0001`) at 20 kHz. Electrode windows are read on demand. The optional digital
+trace uses the same centered codes as DataManager. Channel labels and gains match
+the HDF5 export, including DataManager's integer-picovolt calibration.
+Other rack layouts, raw electrode streams, sweeps and spike-only recordings require
+an HDF5 export or a separately validated reader profile.
+
 ## Documentation
 
 - Installation guide:
